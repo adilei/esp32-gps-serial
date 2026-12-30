@@ -1,0 +1,8 @@
+/build/
+/.arduino/
+/.vscode/
+.DS_Store
+*.bin
+*.elf
+*.map
+*.log
