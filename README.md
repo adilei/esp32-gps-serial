@@ -64,7 +64,11 @@ lines. `type` distinguishes coordinate records from status records:
 - `fix`: `uptime_ms`, numeric `latitude` and `longitude` (WGS84 decimal degrees,
   six decimals), and `age_ms` since the parser committed the location.
 - `status`: `status`, `uptime_ms`, total `bytes` processed, `passed_checksums`,
-  and `failed_checksums`.
+  `failed_checksums`, `nav_sentences` (GP/GN RMC/GGA position sentences the
+  parser uses), `unsupported_nav_sentences` (RMC/GGA with other talker IDs,
+  which TinyGPSPlus 1.0.3 ignores), `satellites_used` (from GGA), and
+  `satellites_in_view` (sum of GP/GL/GA/GB GSV). Satellite counts are `null`
+  when no matching sentence arrived in the last five seconds.
 
 Coordinates are emitted only for newly updated, checksum-valid GPS fixes,
 never periodically repeated from a cached position. RMC and GGA can each
@@ -79,7 +83,7 @@ Status is emitted at startup, on state changes, and every five seconds:
 | `waiting` | Startup grace period: waiting for parseable GPS data. |
 | `no_data` | No UART bytes for five seconds: check power, ground, TX-to-GPIO16 wiring, and baud rate. |
 | `invalid_data` | Bytes arrive, but no checksum-valid NMEA sentence for five seconds: check baud, signal integrity, or a receiver configured for binary-only output. |
-| `no_fix` | Valid NMEA arrives but no position fix has ever been acquired; the serial connection is working. |
+| `no_fix` | Valid NMEA arrives but no position fix has ever been acquired; the serial connection is working. Use the satellite counts to judge reception; `nav_sentences` of 0 with `unsupported_nav_sentences` above 0 means the receiver's talker configuration is unsupported. |
 | `fix` | A valid position was received within the last five seconds. |
 | `stale` | Valid NMEA still arrives, but the last position is at least five seconds old; no cached coordinates are emitted. |
 | `uart_error` | UART2 could not initialize; check board selection and serial configuration. |
@@ -107,6 +111,7 @@ c++ -std=c++17 -DARDUINO=100 -Itests -I"$GPS_LIB" tests/gps_reader_test.cpp "$GP
 
 Adjust `GPS_LIB` if your Arduino sketchbook is elsewhere. These checks use the
 real TinyGPSPlus parser with a fake clock/UART and generated NMEA, covering
-checksum rejection, no-fix, valid zero/negative coordinates, no cached repeats,
+checksum rejection, no-fix, satellite/sentence diagnostics, valid
+zero/negative coordinates, no cached repeats,
 staleness, recovery, timeout boundaries, and clock rollover. They do not open
 hardware or contain captured location data.
